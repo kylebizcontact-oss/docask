@@ -1,43 +1,49 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
 title DocAsk
 
-set "PYEXE="
-py -3 --version >nul 2>nul && set "PYEXE=py -3"
-if not defined PYEXE python --version >nul 2>nul && set "PYEXE=python"
-if not defined PYEXE goto :nopython
+rem ---- §ä Python ----
+set "PY="
+set "PYARG="
+py -3 --version >nul 2>nul && set "PY=py" && set "PYARG=-3"
+if not defined PY python --version >nul 2>nul && set "PY=python"
+if not defined PY for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*") do if exist "%%D\python.exe" set "PY=%%D\python.exe"
+if not defined PY goto nopython
 
-if not exist ".venv\ok.txt" (
-  echo ç¬¬ä¸€æ¬¡åŸ·è¡Œï¼šæ­£åœ¨å®‰è£éœ€è¦çš„å¥—ä»¶ï¼Œå¤§ç´„ 2 åˆ° 5 åˆ†é˜ï¼Œè«‹ä¸è¦é—œæŽ‰é€™å€‹è¦–çª—...
-  if exist ".venv" rmdir /s /q ".venv"
-  %PYEXE% -m venv .venv || goto :fail
-  ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt || goto :fail
-  echo ok> ".venv\ok.txt"
-)
+rem ---- ²Ä¤@¦¸°õ¦æ¡G«Ø¥ßÀô¹Ò¨Ã¦w¸Ë®M¥ó ----
+if exist ".venv\ok.txt" goto run
+echo ²Ä¤@¦¸°õ¦æ¡G¥¿¦b¦w¸Ë»Ý­nªº®M¥ó¡A¤j¬ù 2 ¨ì 5 ¤ÀÄÁ¡A½Ð¤£­nÃö±¼³o­Óµøµ¡...
+if exist ".venv" rmdir /s /q ".venv"
+"%PY%" %PYARG% -m venv .venv
+if errorlevel 1 goto fail
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
+if errorlevel 1 goto fail
+echo ok> ".venv\ok.txt"
 
+:run
 if not exist ".env" copy ".env.example" ".env" >nul
 if not exist "%USERPROFILE%\.streamlit" mkdir "%USERPROFILE%\.streamlit"
-if not exist "%USERPROFILE%\.streamlit\credentials.toml" (
-  > "%USERPROFILE%\.streamlit\credentials.toml" echo [general]
-  >> "%USERPROFILE%\.streamlit\credentials.toml" echo email = ""
-)
+if exist "%USERPROFILE%\.streamlit\credentials.toml" goto start
+> "%USERPROFILE%\.streamlit\credentials.toml" echo [general]
+>> "%USERPROFILE%\.streamlit\credentials.toml" echo email = ""
 
+:start
 echo.
-echo DocAsk å•Ÿå‹•ä¸­ï¼Œç€è¦½å™¨æœƒè‡ªå‹•æ‰“é–‹ http://localhost:8501
-echo è¦é—œæŽ‰ç¨‹å¼æ™‚ï¼Œç›´æŽ¥é—œæŽ‰é€™å€‹é»‘è‰²è¦–çª—ã€‚
+echo DocAsk ±Ò°Ê¤¤¡AÂsÄý¾¹·|¦Û°Ê¥´¶} http://localhost:8501
+echo ­nÃö±¼µ{¦¡®É¡Aª½±µÃö±¼³o­Ó¶Â¦âµøµ¡¡C
 echo.
 ".venv\Scripts\python.exe" -m streamlit run app.py --server.port 8501 --server.address localhost
 pause
 exit /b 0
 
 :nopython
-echo [éŒ¯èª¤] é€™å°é›»è…¦æ‰¾ä¸åˆ° Pythonã€‚
-echo è«‹å…ˆå®‰è£ã€Œä¸‹è¼‰ã€è³‡æ–™å¤¾è£¡çš„ python-3.11.9-amd64.exeï¼Œå®‰è£ç¬¬ä¸€å€‹ç•«é¢æœ€ä¸‹é¢è¦å‹¾é¸ Add python.exe to PATHã€‚
+echo [¿ù»~] ³o¥x¹q¸£§ä¤£¨ì Python¡C
+echo ½Ð¥ý¦w¸Ë¡u¤U¸ü¡v¸ê®Æ§¨¸Ìªº python-3.11.9-amd64.exe¡C
+echo ¦w¸Ë²Ä¤@­Óµe­±³Ì¤U­±­n¤Ä¿ï Add python.exe to PATH¡C
 pause
 exit /b 1
 
 :fail
-echo [éŒ¯èª¤] å¥—ä»¶å®‰è£å¤±æ•—ã€‚è«‹ç¢ºèªç¶²è·¯æœ‰é€£ç·šï¼Œå†é‡æ–°é»žå…©ä¸‹é€™å€‹æª”æ¡ˆã€‚
+echo [¿ù»~] ®M¥ó¦w¸Ë¥¢±Ñ¡C½Ð½T»{ºô¸ô¦³³s½u¡A¦A­«·sÂI¨â¤U³o­ÓÀÉ®×¡C
 pause
 exit /b 1
